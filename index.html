@@ -44,7 +44,10 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
     <!-- Phosphor Icons for crisp iOS-style iconography -->
-    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/bold/style.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/fill/style.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/duotone/style.css">
 
     <style>
         /* Safe Area Insets for iPhone Notch & Home Bar */
@@ -67,6 +70,15 @@
         /* Prevent iOS Safari zoom on input focus by enforcing >= 16px font size */
         input, select, textarea {
             font-size: 16px !important;
+        }
+
+        /* iOS Safari: keep date pickers sized & aligned like the other fields */
+        input[type="date"] {
+            min-height: 2.75rem;
+            display: block;
+        }
+        input[type="date"]::-webkit-date-and-time-value {
+            text-align: left;
         }
 
         /* Hide scrollbars on horizontal category chips */
@@ -504,70 +516,6 @@
                 <p class="text-xs text-slate-500 dark:text-slate-400">
                     This funded amount is allocated from that month's Base Budget into this pocket. Expenses logged under this pocket deduct from its balance.
                 </p>
-                </div>
-
-                <!-- Quick Preset Chips -->
-                <div class="flex gap-2 flex-wrap">
-                    <button type="button" onclick="setBudgetPreset(500)" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-ios-elevatedDark text-xs font-semibold hover:bg-slate-200 dark:hover:bg-slate-700 transition">+500</button>
-                    <button type="button" onclick="setBudgetPreset(1000)" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-ios-elevatedDark text-xs font-semibold hover:bg-slate-200 dark:hover:bg-slate-700 transition">+1,000</button>
-                    <button type="button" onclick="setBudgetPreset(2500)" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-ios-elevatedDark text-xs font-semibold hover:bg-slate-200 dark:hover:bg-slate-700 transition">+2,500</button>
-                    <button type="button" onclick="setBudgetPreset(5000)" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-ios-elevatedDark text-xs font-semibold hover:bg-slate-200 dark:hover:bg-slate-700 transition">+5,000</button>
-                </div>
-
-                <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white font-bold py-3.5 rounded-2xl shadow-md shadow-blue-600/20 transition">
-                    Update Base Budget
-                </button>
-            </form>
-        </div>
-    </div>
-
-    <!-- ===================================================================== -->
-    <!-- MODAL 2B: CREATE / EDIT POCKET DRAWER                                 -->
-    <!-- ===================================================================== -->
-    <div id="pocket-modal" class="fixed inset-0 z-40 hidden">
-        <div onclick="closePocketModal()" class="absolute inset-0 bg-black/50 backdrop-blur-xs animate-fade-in"></div>
-        <div class="absolute bottom-0 inset-x-0 max-w-lg mx-auto bg-white dark:bg-ios-cardDark rounded-t-3xl p-5 shadow-2xl animate-slide-up" style="padding-bottom: calc(24px + var(--sab));">
-            <div class="w-10 h-1.5 bg-slate-300 dark:bg-slate-700 rounded-full mx-auto mb-4"></div>
-
-            <div class="flex items-center justify-between mb-4">
-                <h3 id="pocket-modal-title" class="text-lg font-bold">New Budget Pocket</h3>
-                <button onclick="closePocketModal()" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-ios-elevatedDark flex items-center justify-center text-slate-500">
-                    <i class="ph-bold ph-x text-base"></i>
-                </button>
-            </div>
-
-            <form onsubmit="handlePocketSubmit(event)" class="space-y-4">
-                <input type="hidden" id="pocket-id">
-
-                <div>
-                    <label for="pocket-name" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Pocket Name</label>
-                    <input type="text" id="pocket-name" required placeholder="e.g., Credit Card, Cash Wallet, Travel"
-                        class="w-full bg-slate-100 dark:bg-ios-elevatedDark rounded-2xl px-4 py-3 text-slate-900 dark:text-white font-medium focus:outline-none focus:ring-2 focus:ring-blue-500">
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                        <label for="pocket-type" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Pocket Type</label>
-                        <select id="pocket-type" class="w-full bg-slate-100 dark:bg-ios-elevatedDark rounded-2xl px-3.5 py-3 text-slate-900 dark:text-white font-medium focus:outline-none focus:ring-2 focus:ring-blue-500">
-                            <option value="credit-card">Credit Card</option>
-                            <option value="cash">Cash Wallet</option>
-                            <option value="savings">Savings / Goal</option>
-                            <option value="envelope">General Envelope</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label for="pocket-funded" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Funded From Base</label>
-                        <div class="relative">
-                            <span id="pocket-modal-prefix" class="absolute left-3.5 top-1/2 -translate-y-1/2 text-lg font-bold text-slate-400">$</span>
-                            <input type="number" id="pocket-funded" inputmode="decimal" step="0.01" min="0" required placeholder="0.00"
-                                class="w-full bg-slate-100 dark:bg-ios-elevatedDark rounded-2xl pl-9 pr-3 py-3 text-lg font-extrabold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500">
-                        </div>
-                    </div>
-                </div>
-
-                <p class="text-xs text-slate-500 dark:text-slate-400">
-                    This funded amount is allocated from your Base Budget into this pocket. Expenses logged under this pocket will deduct from its balance.
-                </p>
 
                 <div class="pt-2 flex gap-2.5">
                     <button type="button" id="delete-pocket-btn" onclick="deleteCurrentEditingPocket()" class="hidden px-4 py-3.5 rounded-2xl bg-red-100 dark:bg-red-950/60 text-red-600 dark:text-red-400 font-bold active:scale-95 transition">
@@ -789,6 +737,92 @@
         });
 
         // ---------------------------------------------------------------------
+        // Core Helpers (dates in LOCAL time, money formatting)
+        // ---------------------------------------------------------------------
+        function toLocalISO(dateObj) {
+            const d = dateObj instanceof Date ? dateObj : new Date(dateObj);
+            if (isNaN(d.getTime())) return '';
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
+
+        function getTodayISO() {
+            return toLocalISO(new Date());
+        }
+
+        function isValidISODate(str) {
+            if (typeof str !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(str)) return false;
+            const [y, m, d] = str.split('-').map(Number);
+            const dt = new Date(y, m - 1, d);
+            return dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d;
+        }
+
+        // Safely assign a value to <input type="date"> (iOS shows "Invalid Date" on bad values)
+        function setDateInputValue(input, isoDate) {
+            if (!input) return;
+            input.value = isValidISODate(isoDate) ? isoDate : getTodayISO();
+        }
+
+        function formatMoney(value) {
+            const num = Number(value);
+            const safe = Number.isFinite(num) ? num : 0;
+            const formatted = Math.abs(safe).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            return `${safe < 0 ? '-' : ''}${appState.currency || '$'}${formatted}`;
+        }
+
+        function formatDisplayDate(isoDate) {
+            if (!isValidISODate(isoDate)) return 'No date';
+            const todayStr = getTodayISO();
+            if (isoDate === todayStr) return 'Today';
+            const [ty, tm, td] = todayStr.split('-').map(Number);
+            if (isoDate === toLocalISO(new Date(ty, tm - 1, td - 1))) return 'Yesterday';
+            const [y, m, d] = isoDate.split('-').map(Number);
+            return new Date(y, m - 1, d).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+        }
+
+        // ---------------------------------------------------------------------
+        // Theme (Light / Dark)
+        // ---------------------------------------------------------------------
+        function applyTheme(theme) {
+            const root = document.documentElement;
+            const isDark = theme === 'dark';
+            root.classList.toggle('dark', isDark);
+            root.classList.toggle('light', !isDark);
+            root.style.colorScheme = isDark ? 'dark' : 'light';
+            const icon = document.getElementById('theme-icon');
+            if (icon) icon.className = `ph-bold ${isDark ? 'ph-sun' : 'ph-moon'} text-lg`;
+            const meta = document.querySelector('meta[name="theme-color"]');
+            if (meta) meta.setAttribute('content', isDark ? '#000000' : '#F2F2F7');
+        }
+
+        function initTheme() {
+            let saved = null;
+            try { saved = localStorage.getItem(THEME_KEY); } catch (err) { /* ignore */ }
+            if (saved !== 'dark' && saved !== 'light') {
+                saved = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+            }
+            applyTheme(saved);
+        }
+
+        function toggleTheme() {
+            const next = document.documentElement.classList.contains('dark') ? 'light' : 'dark';
+            applyTheme(next);
+            try { localStorage.setItem(THEME_KEY, next); } catch (err) { /* ignore */ }
+        }
+
+        // ---------------------------------------------------------------------
+        // Data & Backup Modal
+        // ---------------------------------------------------------------------
+        function openDataModal() {
+            hideResetConfirm();
+            document.getElementById('data-modal').classList.remove('hidden');
+        }
+
+        function closeDataModal() {
+            hideResetConfirm();
+            document.getElementById('data-modal').classList.add('hidden');
+        }
+
+        // ---------------------------------------------------------------------
         // Persistence (localStorage with v1 & v2 migration support)
         // ---------------------------------------------------------------------
         function loadState() {
@@ -799,12 +833,31 @@
                 if (raw) {
                     const parsed = JSON.parse(raw);
                     normalizeImportedState(parsed);
+
+                    // Jump to the month of the newest imported expense so restored data is visible
+                    const latest = appState.expenses.map(x => x.date).filter(isValidISODate).sort().pop();
+                    if (latest) {
+                        selectedMonthKey = latest.slice(0, 7);
+                        selectedYearKey = latest.slice(0, 4);
+                    }
+                    activePocketFilter = 'All';
                 }
             } catch (err) {
                 console.error('Error reading localStorage:', err);
                 showToast('Could not load saved data.', 'error');
             }
-            document.getElementById('currency-select').value = appState.currency;
+            syncCurrencySelect();
+        }
+
+        function syncCurrencySelect() {
+            const sel = document.getElementById('currency-select');
+            if (!Array.from(sel.options).some(o => o.value === appState.currency)) {
+                const opt = document.createElement('option');
+                opt.value = appState.currency;
+                opt.textContent = appState.currency;
+                sel.appendChild(opt);
+            }
+            sel.value = appState.currency;
         }
 
         function normalizeImportedState(rawObj) {
@@ -839,9 +892,20 @@
             if (Object.keys(monthlyBudgets).length === 0 && src.baseBudget !== undefined) {
                 const baseNum = Number(src.baseBudget);
                 if (Number.isFinite(baseNum) && baseNum >= 0) {
-                    const targetMonth = (selectedMonthKey && /^\d{4}-\d{2}$/.test(selectedMonthKey))
-                        ? selectedMonthKey
-                        : today.slice(0, 7);
+                    // Prefer the most recent expense month, then the export date, then the active cycle
+                    const expMonths = Array.isArray(src.expenses)
+                        ? src.expenses
+                            .map(e => (e && isValidISODate(e.date)) ? e.date.slice(0, 7) : null)
+                            .filter(Boolean)
+                            .sort()
+                        : [];
+                    const exportedMonth = rawObj.exportedAt ? toLocalISO(new Date(rawObj.exportedAt)).slice(0, 7) : '';
+                    let targetMonth = expMonths.length ? expMonths[expMonths.length - 1] : exportedMonth;
+                    if (!/^\d{4}-\d{2}$/.test(targetMonth || '')) {
+                        targetMonth = (selectedMonthKey && /^\d{4}-\d{2}$/.test(selectedMonthKey))
+                            ? selectedMonthKey
+                            : today.slice(0, 7);
+                    }
                     monthlyBudgets[targetMonth] = baseNum;
                 }
             }
@@ -851,9 +915,11 @@
                     .filter(e => e && typeof e === 'object')
                     .map((e, idx) => {
                         const amt = Number(e.amount);
-                        const expDate = (typeof e.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(e.date))
+                        const expDate = isValidISODate(e.date)
                             ? e.date
-                            : today;
+                            : (e.createdAt && Number.isFinite(Number(e.createdAt))
+                                ? (toLocalISO(new Date(Number(e.createdAt))) || today)
+                                : today);
                         return {
                             id: e.id || `exp_imp_${Date.now()}_${idx}`,
                             amount: Number.isFinite(amt) ? amt : 0,
@@ -870,10 +936,10 @@
                 ? src.pockets
                     .filter(p => p && typeof p === 'object')
                     .map((p, idx) => {
-                        const pDate = (typeof p.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(p.date))
+                        const pDate = isValidISODate(p.date)
                             ? p.date
                             : (p.createdAt && Number.isFinite(Number(p.createdAt))
-                                ? new Date(Number(p.createdAt)).toISOString().slice(0, 10)
+                                ? (toLocalISO(new Date(Number(p.createdAt))) || today)
                                 : today);
                         const fundedNum = Number(p.fundedAmount !== undefined ? p.fundedAmount : (p.allocatedAmount || 0));
                         const funded = Number.isFinite(fundedNum) && fundedNum >= 0 ? fundedNum : 0;
@@ -882,7 +948,7 @@
                             ? p.allocations
                                 .filter(a => a && typeof a === 'object')
                                 .map(a => ({
-                                    date: (typeof a.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(a.date)) ? a.date : pDate,
+                                    date: isValidISODate(a.date) ? a.date : pDate,
                                     amount: Number.isFinite(Number(a.amount)) ? Number(a.amount) : 0
                                 }))
                             : [{ date: pDate, amount: funded }];
@@ -1083,11 +1149,15 @@
                 customBox.classList.remove('hidden');
                 if (!customDateFrom) {
                     customDateFrom = getDefaultDateForActiveCycle();
-                    document.getElementById('filter-date-from').value = customDateFrom;
+                    setDateInputValue(document.getElementById('filter-date-from'), customDateFrom);
                 }
                 if (!customDateTo) {
                     customDateTo = getTodayISO();
-                    document.getElementById('filter-date-to').value = customDateTo;
+                    setDateInputValue(document.getElementById('filter-date-to'), customDateTo);
+                }
+                if (customDateFrom > customDateTo) {
+                    customDateTo = customDateFrom;
+                    setDateInputValue(document.getElementById('filter-date-to'), customDateTo);
                 }
             } else {
                 customBox.classList.add('hidden');
@@ -1459,7 +1529,7 @@
                 populateExpensePocketDropdown(existing.pocketId || 'main');
                 noteInput.value = existing.note;
                 catInput.value = existing.category;
-                dateInput.value = existing.date;
+                setDateInputValue(dateInput, existing.date);
                 deleteBtn.classList.remove('hidden');
             } else {
                 titleEl.textContent = 'New Expense';
@@ -1469,7 +1539,7 @@
                 populateExpensePocketDropdown(initialSource);
                 noteInput.value = '';
                 catInput.value = CATEGORIES[0].id;
-                dateInput.value = getDefaultDateForActiveCycle();
+                setDateInputValue(dateInput, getDefaultDateForActiveCycle());
                 deleteBtn.classList.add('hidden');
             }
 
@@ -1564,7 +1634,7 @@
                 nameInput.value = existing.name;
                 typeInput.value = existing.type || 'envelope';
                 fundedInput.value = existing.fundedAmount;
-                dateInput.value = existing.date || getDefaultDateForActiveCycle();
+                setDateInputValue(dateInput, existing.date || getDefaultDateForActiveCycle());
                 deleteBtn.classList.remove('hidden');
             } else {
                 titleEl.textContent = 'New Budget Pocket';
@@ -1572,7 +1642,7 @@
                 nameInput.value = presetName;
                 typeInput.value = presetType;
                 fundedInput.value = '';
-                dateInput.value = getDefaultDateForActiveCycle();
+                setDateInputValue(dateInput, getDefaultDateForActiveCycle());
                 deleteBtn.classList.add('hidden');
             }
 
@@ -1658,7 +1728,7 @@
             document.getElementById('topup-pocket-subtitle').textContent = `Adding funds to ${pocket.name} from Base Budget`;
             document.getElementById('topup-modal-prefix').textContent = appState.currency;
             document.getElementById('topup-amount').value = '';
-            document.getElementById('topup-date').value = getDefaultDateForActiveCycle();
+            setDateInputValue(document.getElementById('topup-date'), getDefaultDateForActiveCycle());
             document.getElementById('topup-modal').classList.remove('hidden');
             setTimeout(() => document.getElementById('topup-amount').focus(), 120);
         }
@@ -1787,7 +1857,7 @@
 
                     normalizeImportedState(parsed);
 
-                    document.getElementById('currency-select').value = appState.currency;
+                    syncCurrencySelect();
                     saveState();
                     renderAll();
                     closeDataModal();
@@ -1823,6 +1893,16 @@
         }
 
         function triggerDownload(blob, filename) {
+            const isStandaloneIOS = window.navigator.standalone === true;
+            if (isStandaloneIOS && typeof File === 'function' && navigator.canShare) {
+                try {
+                    const file = new File([blob], filename, { type: blob.type });
+                    if (navigator.canShare({ files: [file] })) {
+                        navigator.share({ files: [file], title: filename }).catch(() => {});
+                        return;
+                    }
+                } catch (err) { /* fall back to normal download */ }
+            }
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
