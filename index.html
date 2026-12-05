@@ -642,6 +642,20 @@
             </div>
 
             <div class="space-y-3 mt-4">
+                <!-- Reload Latest Version (Cache-Buster for iPhone Safari / Home Screen) -->
+                <button onclick="reloadLatestVersion()" class="w-full flex items-center justify-between p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/50 hover:bg-amber-100 dark:hover:bg-amber-950/80 border border-amber-200/80 dark:border-amber-800/70 transition active:scale-[0.99]">
+                    <div class="flex items-center gap-3 text-left">
+                        <div class="w-10 h-10 rounded-xl bg-amber-100 dark:bg-amber-900/70 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+                            <i class="ph-bold ph-arrows-clockwise text-xl"></i>
+                        </div>
+                        <div>
+                            <div class="font-bold text-sm text-slate-900 dark:text-white">Reload Latest Version</div>
+                            <div class="text-xs text-slate-500 dark:text-slate-400">Bypass iPhone Safari / Home Screen cache</div>
+                        </div>
+                    </div>
+                    <i class="ph-bold ph-arrow-counter-clockwise text-amber-600 dark:text-amber-400 text-lg"></i>
+                </button>
+
                 <!-- Export JSON -->
                 <button onclick="exportJSON()" class="w-full flex items-center justify-between p-4 rounded-2xl bg-slate-50 dark:bg-ios-elevatedDark/80 hover:bg-slate-100 dark:hover:bg-ios-elevatedDark border border-slate-200/70 dark:border-slate-700/70 transition active:scale-[0.99]">
                     <div class="flex items-center gap-3 text-left">
@@ -794,49 +808,101 @@
         }
 
         function normalizeImportedState(rawObj) {
-            const src = rawObj.data ? rawObj.data : rawObj;
+            if (!rawObj || typeof rawObj !== 'object') {
+                throw new Error('Invalid JSON structure.');
+            }
+
+            // Support version 1, version 2, version 3 envelopes or direct data objects
+            let src = rawObj;
+            if (rawObj.data && typeof rawObj.data === 'object' && !Array.isArray(rawObj.data)) {
+                src = rawObj.data;
+            } else if (rawObj.state && typeof rawObj.state === 'object' && !Array.isArray(rawObj.state)) {
+                src = rawObj.state;
+            }
+
             const today = getTodayISO();
-            const fallbackBudget = typeof src.defaultMonthlyBudget === 'number'
-                ? src.defaultMonthlyBudget
-                : (typeof src.baseBudget === 'number' ? src.baseBudget : 1500);
+            const rawBudget = src.defaultMonthlyBudget !== undefined ? src.defaultMonthlyBudget : src.baseBudget;
+            const parsedBudget = Number(rawBudget);
+            const fallbackBudget = Number.isFinite(parsedBudget) && parsedBudget >= 0 ? parsedBudget : 1500;
 
-            const monthlyBudgets = (src.monthlyBudgets && typeof src.monthlyBudgets === 'object')
-                ? { ...src.monthlyBudgets }
-                : {};
+            const monthlyBudgets = {};
+            if (src.monthlyBudgets && typeof src.monthlyBudgets === 'object' && !Array.isArray(src.monthlyBudgets)) {
+                Object.keys(src.monthlyBudgets).forEach(mk => {
+                    const bVal = Number(src.monthlyBudgets[mk]);
+                    if (Number.isFinite(bVal) && bVal >= 0) {
+                        monthlyBudgets[mk] = bVal;
+                    }
+                });
+            }
 
-            // If migrating from v1/v2 where only a single baseBudget existed, assign it to current month
-            if (Object.keys(monthlyBudgets).length === 0 && typeof src.baseBudget === 'number') {
-                monthlyBudgets[today.slice(0, 7)] = src.baseBudget;
+            // Migrate v1/v2 baseBudget into the active cycle month (or expense month if present)
+            if (Object.keys(monthlyBudgets).length === 0 && src.baseBudget !== undefined) {
+                const baseNum = Number(src.baseBudget);
+                if (Number.isFinite(baseNum) && baseNum >= 0) {
+                    const targetMonth = (selectedMonthKey && /^\d{4}-\d{2}$/.test(selectedMonthKey))
+                        ? selectedMonthKey
+                        : today.slice(0, 7);
+                    monthlyBudgets[targetMonth] = baseNum;
+                }
             }
 
             const expenses = Array.isArray(src.expenses)
-                ? src.expenses.map(e => ({
-                    ...e,
-                    date: e.date || today,
-                    pocketId: e.pocketId || 'main'
-                }))
+                ? src.expenses
+                    .filter(e => e && typeof e === 'object')
+                    .map((e, idx) => {
+                        const amt = Number(e.amount);
+                        const expDate = (typeof e.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(e.date))
+                            ? e.date
+                            : today;
+                        return {
+                            id: e.id || `exp_imp_${Date.now()}_${idx}`,
+                            amount: Number.isFinite(amt) ? amt : 0,
+                            pocketId: e.pocketId || 'main',
+                            note: typeof e.note === 'string' && e.note.trim() ? e.note.trim() : (e.category || 'Expense'),
+                            category: e.category || 'Other',
+                            date: expDate,
+                            createdAt: Number(e.createdAt) || Date.now() + idx
+                        };
+                    })
                 : [];
 
             const pockets = Array.isArray(src.pockets)
-                ? src.pockets.map(p => {
-                    const pDate = p.date || (p.createdAt ? new Date(p.createdAt).toISOString().slice(0, 10) : today);
-                    const funded = Number(p.fundedAmount || 0);
-                    const allocations = Array.isArray(p.allocations) && p.allocations.length > 0
-                        ? p.allocations
-                        : [{ date: pDate, amount: funded }];
-                    return {
-                        ...p,
-                        date: pDate,
-                        fundedAmount: funded,
-                        allocations
-                    };
-                })
+                ? src.pockets
+                    .filter(p => p && typeof p === 'object')
+                    .map((p, idx) => {
+                        const pDate = (typeof p.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(p.date))
+                            ? p.date
+                            : (p.createdAt && Number.isFinite(Number(p.createdAt))
+                                ? new Date(Number(p.createdAt)).toISOString().slice(0, 10)
+                                : today);
+                        const fundedNum = Number(p.fundedAmount !== undefined ? p.fundedAmount : (p.allocatedAmount || 0));
+                        const funded = Number.isFinite(fundedNum) && fundedNum >= 0 ? fundedNum : 0;
+
+                        const allocations = Array.isArray(p.allocations) && p.allocations.length > 0
+                            ? p.allocations
+                                .filter(a => a && typeof a === 'object')
+                                .map(a => ({
+                                    date: (typeof a.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(a.date)) ? a.date : pDate,
+                                    amount: Number.isFinite(Number(a.amount)) ? Number(a.amount) : 0
+                                }))
+                            : [{ date: pDate, amount: funded }];
+
+                        return {
+                            id: p.id || `pkt_imp_${Date.now()}_${idx}`,
+                            name: typeof p.name === 'string' && p.name.trim() ? p.name.trim() : `Pocket ${idx + 1}`,
+                            type: p.type || 'envelope',
+                            date: pDate,
+                            fundedAmount: funded,
+                            allocations,
+                            createdAt: Number(p.createdAt) || Date.now() + idx
+                        };
+                    })
                 : [];
 
             appState = {
                 defaultMonthlyBudget: fallbackBudget,
                 monthlyBudgets,
-                currency: src.currency || '$',
+                currency: typeof src.currency === 'string' && src.currency.trim() ? src.currency.trim() : '$',
                 pockets,
                 expenses
             };
@@ -1678,15 +1744,15 @@
         }
 
         // ---------------------------------------------------------------------
-        // Portable JSON & CSV Data Export / Import / Reset
-        // ---------------------------------------------------------------------
-        function openDataModal() {
-            hideResetConfirm();
-            document.getElementById('data-modal').classList.remove('hidden');
-        }
-
-        function closeDataModal() {
-            document.getElementById('data-modal').classList.add('hidden');
+        function reloadLatestVersion() {
+            try {
+                const url = new URL(window.location.href);
+                url.searchParams.set('v', String(Date.now()));
+                window.location.replace(url.toString());
+            } catch (err) {
+                const sep = window.location.href.includes('?') ? '&' : '?';
+                window.location.href = `${window.location.href}${sep}v=${Date.now()}`;
+            }
         }
 
         function exportJSON() {
@@ -1710,14 +1776,16 @@
             const reader = new FileReader();
             reader.onload = (e) => {
                 try {
-                    const parsed = JSON.parse(e.target.result);
-                    const importedData = parsed.data ? parsed.data : parsed;
+                    let rawText = String(e.target.result || '');
+                    // Strip UTF-8 BOM or stray trailing characters if present
+                    rawText = rawText.replace(/^\uFEFF/, '').trim();
+                    const parsed = JSON.parse(rawText);
 
-                    if (!Array.isArray(importedData.expenses)) {
-                        throw new Error('Invalid PocketBudget JSON format.');
+                    if (!parsed || typeof parsed !== 'object') {
+                        throw new Error('JSON root must be an object.');
                     }
 
-                    normalizeImportedState(importedData);
+                    normalizeImportedState(parsed);
 
                     document.getElementById('currency-select').value = appState.currency;
                     saveState();
@@ -1725,8 +1793,8 @@
                     closeDataModal();
                     showToast(`Restored ${appState.pockets.length} pockets & ${appState.expenses.length} expenses!`);
                 } catch (err) {
-                    console.error(err);
-                    showToast('Invalid JSON backup file.', 'error');
+                    console.error('JSON import failed:', err);
+                    showToast('Could not read JSON file. Please check the file.', 'error');
                 } finally {
                     event.target.value = '';
                 }
